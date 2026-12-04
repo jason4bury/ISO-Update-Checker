@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.01] - 2026-12-04
+
+### Changed
+- About now says what the app does in full: checking disc images for newer versions and downloading them.
+- Help names every button: Look again, Check this one, Download page, Show in folder, Make the ISO, Open on UUP dump and Stop watching.
+
 ## [1.00] - 2026-12-04
 First release.
 

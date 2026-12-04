@@ -26,8 +26,8 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Update Checker v<version>".
 $script:AppName     = 'ISO Update Checker'
-$script:AppVersion  = '1.00'
-$script:Description = 'PowerShell/WPF tool for checking ISO images for newer versions'
+$script:AppVersion  = '1.01'
+$script:Description = 'PowerShell/WPF tool for checking disc images for newer versions and downloading them'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Update-Checker'
 $script:IsPrivate   = $false   # private tools keep their data in <project>\Data, inside the vault
@@ -573,7 +573,7 @@ WHAT IT DOES
 ISO Update Checker looks through your folders of disc images (ISOs, and a few zips such as Unraid's) and checks each one against the project's own release list, the same place you'd download it from. It tells you which are out of date, and downloads the new ones for you with the checksum checked, named the way you name them.
 
 FOLDERS
-Add folder... adds a folder of images (folders inside it are looked through too); Remove folder takes it off the list (the files aren't touched).
+Add folder... adds a folder of images (folders inside it are looked through too); Remove folder takes it off the list (the files aren't touched). Look again reads the folders again after you've added or removed files.
 
 CHECKING
 Check now asks each project what it offers now (a few at a time; Stop ends it). The answers are remembered, so the list shows straight away next time, and each image says under its state when it was last checked (checked today, 09:45).
@@ -582,6 +582,7 @@ Check now asks each project what it offers now (a few at a time; Stop ends it). 
 - Up to date (green): yours is the newest. "No longer supported" means the project has stopped updating that version.
 - Not checked (grey): images the app doesn't know, or that can't be checked (ESXi needs a Broadcom sign-in, Office and old Windows aren't updated, and so on). The panel on the right says why.
 - Couldn't check (red): the project's release list didn't answer. Try again later.
+Pick an image to see more about it on the right: Check this one checks just that image, Download page opens the project's own download page, and Show in folder shows the image in File Explorer.
 What can be checked: Ubuntu and its flavours (Kubuntu, Xubuntu, Budgie, MATE, Studio, Cinnamon, Lubuntu ...), Debian, Arch, Fedora, FreeBSD, openSUSE, CentOS Stream, Linux Mint, Manjaro, KDE neon, Linux Lite, GParted, Clonezilla, Rescuezilla, Hiren's BootCD PE, OpenMediaVault, TrueNAS, XigmaNAS, Unraid, XCP-ng, VMware Tools, Daphile, and Windows 10 and 11.
 
 WRONG FOLDER?
@@ -595,7 +596,7 @@ Only one image downloads at a time. Press Download on another while one is comin
 
 WINDOWS
 Windows 10 and 11 images are checked by their build number in the name (such as Windows_11_25H2_26200.7171.iso) against the builds UUP dump lists from Windows Update. A newer build of your version, or a newer Windows version (26H2 after 25H2), is shown.
-Make ISO with UUP dump... makes an up-to-date ISO from Microsoft's own update files, with the free UUP dump tools: pick the language and editions, and a window opens that downloads the files and builds the ISO (it asks for administrator rights, needs about 20 GB free and takes a while). When the ISO is ready the app names it your way and puts it in the folder. UUP dump is a third-party service: if it's busy or Microsoft changes something, the build can fail; just try again later.
+Make ISO with UUP dump... makes an up-to-date ISO from Microsoft's own update files, with the free UUP dump tools: pick the language and editions and press Make the ISO (Open on UUP dump opens the same build on UUP dump's website instead), and a window opens that downloads the files and builds the ISO (it asks for administrator rights, needs about 20 GB free and takes a while). When the ISO is ready the app names it your way and puts it in the folder. While it's being built, a bar at the top says so; Stop watching stops the app waiting for it (close the UUP dump window yourself to stop the build). UUP dump is a third-party service: if it's busy or Microsoft changes something, the build can fail; just try again later.
 
 IGNORE
 Ignore (in the panel on the right) leaves the picked image out of Check now and Download all newer, such as an old version you want to keep as it is. It shows faded, marked Ignored. Stop ignoring brings it back. Show > Ignored lists them.
