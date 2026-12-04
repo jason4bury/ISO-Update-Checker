@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Update Checker v<version>".
 $script:AppName     = 'ISO Update Checker'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for checking disc images for newer versions and downloading them'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Update-Checker'
@@ -1226,6 +1226,65 @@ function Update-TickButton {
     $ui.BtnClearTicks.Visibility = $ui.BtnDownloadTicked.Visibility
 }
 
+$script:DownloadListXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        SizeToContent="Height" Width="580" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14" Background="{Card}" Foreground="{Ink}">
+  <Window.Resources>
+STYLES
+  </Window.Resources>
+  <StackPanel Margin="22,18,22,16">
+    <TextBlock x:Name="DlHead" TextWrapping="Wrap"/>
+    <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+      <ItemsControl x:Name="DlList">
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <Border BorderBrush="{Line}" BorderThickness="0,0,0,1" Padding="0,8,6,8">
+            <StackPanel>
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Old}" Foreground="{Soft}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Old}" Margin="18,3,0,0"/>
+              <DockPanel Margin="18,2,0,0">
+                <TextBlock DockPanel.Dock="Left" Text="&#x2192;" Foreground="{Accent}" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding New}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding New}"/>
+              </DockPanel>
+              <TextBlock Text="{Binding Note}" Foreground="{Soft}" FontSize="12" FontStyle="Italic" Margin="18,3,0,0">
+                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Note}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+              </TextBlock>
+            </StackPanel>
+          </Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <TextBlock x:Name="DlNote" Foreground="{Soft}" FontSize="13" TextWrapping="Wrap" Margin="0,12,0,0" Text="Each download is checksum checked. Replaced files go to the Recycle Bin."/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+      <Button x:Name="DlYes" Style="{StaticResource Accent}" MinWidth="110" IsDefault="True"/>
+      <Button x:Name="DlNo" Content="Cancel" MinWidth="84" Margin="0" IsCancel="True"/>
+    </StackPanel>
+  </StackPanel>
+</Window>
+'@.Replace('STYLES', $script:Styles)
+
+function Show-DownloadList {
+    <# Asks before downloading several: one block per image (its name, the old file, an arrow and the new file),
+       with "Download N" on the button. Returns $true to go ahead. #>
+    param([Parameter(Mandatory)]$List, [string]$Title, [string]$Head)
+    $w = New-XamlWindow $script:DownloadListXaml $script:Window
+    $w.Title = $Title
+    $w.FindName('DlHead').Text = $Head
+    $n = 0
+    $w.FindName('DlList').ItemsSource = @(foreach ($it in $List) {
+        $n++
+        $note = if ($it.OfferKind -eq 'new') { "New version: goes in $(Split-Path -Leaf (Get-TargetFolder $it)), and the old one is kept." } else { '' }
+        [pscustomobject]@{ Title = "$n.  $($it.Label)"; Old = $it.FileName; New = $it.Offer.NewName; Note = $note }
+    })
+    $yes = $w.FindName('DlYes')
+    $yes.Content = "Download $(@($List).Count)"
+    $script:MsgAnswer = $false
+    $yes.Add_Click({ $script:MsgAnswer = $true; $w.Close() })
+    $w.FindName('DlNo').Add_Click({ $w.Close() })
+    [void]$w.ShowDialog()
+    return $script:MsgAnswer
+}
+
 function Start-DownloadTicked {
     <# The ticked images, one at a time in the order they're listed, with the usual names and folders.
        A newer release replaces the old one (to the Recycle Bin); a new version goes beside it and the old is kept. #>
@@ -1234,14 +1293,8 @@ function Start-DownloadTicked {
     $seen = New-Object 'Collections.Generic.HashSet[string]'
     $list = @(foreach ($it in (@($view) + @($script:Items))) { if ($it.Ticked -and $it.CanTick -and $seen.Add($it.Path)) { $it } })
     if (-not $list.Count) { Set-Status 'Tick the images to download first.'; return }
-    $lines = foreach ($it in $list) {
-        $where = if ($it.OfferKind -eq 'new') { "  (new version, in $(Split-Path -Leaf (Get-TargetFolder $it)); the old one is kept)" } else { '' }
-        "  $($it.FileName)  ->  $($it.Offer.NewName)$where"
-    }
-    $text = "Download these $($list.Count) image$(if ($list.Count -ne 1) { 's' }), one at a time, in this order?`n`n" +
-        (($lines | Select-Object -First 14) -join "`n") + $(if ($list.Count -gt 14) { "`n  ... and $($list.Count - 14) more" } else { '' }) +
-        "`n`nEach one is checksum checked. For a newer release of the same version, the old file goes to the Recycle Bin once its new one is in."
-    if (-not (Show-AppMessage $text 'Download ticked' 'Download' 'Cancel')) { return }
+    $head = "Download $(if ($list.Count -eq 1) { 'this image' } else { "these $($list.Count) images, one at a time, in this order" })?"
+    if (-not (Show-DownloadList -List $list -Title 'Download ticked' -Head $head)) { return }
     foreach ($it in $list) {
         $it.Ticked = $false
         Add-Download $it ([pscustomobject]@{ Name = $it.Offer.NewName; Folder = (Get-TargetFolder $it); Recycle = ($it.OfferKind -eq 'point') })
@@ -1253,11 +1306,8 @@ function Start-DownloadAll {
     <# Every newer release of a version the user has (not new versions, not Windows), with the usual names. #>
     $list = @($script:Items | Where-Object { $_.OfferKind -eq 'point' -and $_.Offer.Kind -ne 'uup' } | Where-Object { $it = $_; -not @($script:Queue | Where-Object { $_.Item -eq $it }).Count })
     if (-not $list.Count) { Set-Status 'Nothing newer to download.'; return }
-    $text = "Download the newer release of these $($list.Count) image$(if ($list.Count -ne 1) { 's' }), one at a time, into the same folders?`n`n" +
-        (($list | Select-Object -First 12 | ForEach-Object { "  $($_.FileName)  ->  $($_.Offer.NewName)" }) -join "`n") +
-        $(if ($list.Count -gt 12) { "`n  ... and $($list.Count - 12) more" } else { '' }) +
-        "`n`nEach one is checksum checked. The old ones go to the Recycle Bin once their new one is in (Download one at a time to keep an old one)."
-    if (-not (Show-AppMessage $text 'Download all newer' 'Download all' 'Cancel')) { return }
+    $head = "Download the newer release of $(if ($list.Count -eq 1) { 'this image' } else { "these $($list.Count) images, one at a time" }), into the same folders?"
+    if (-not (Show-DownloadList -List $list -Title 'Download all newer' -Head $head)) { return }
     foreach ($it in $list) { Add-Download $it ([pscustomobject]@{ Name = $it.Offer.NewName; Folder = $it.Folder; Recycle = $true }) }
 }
 

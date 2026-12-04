@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.02] - 2026-12-04
+
+### Changed
+- The question before Download ticked and Download all newer is easier to read: each image is a block of its own with its name in bold and numbered, the old file in grey and an arrow to the new file on the line below, so long names never wrap. A new version says which folder it goes in. The button says how many (Download 3).
+
 ## [1.01] - 2026-12-04
 
 ### Changed
