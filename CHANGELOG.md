@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-12-04
+First release.
+
+### Added
+- Checks disc images against each project's own release list: Ubuntu and its flavours, Debian, Arch, Fedora, FreeBSD, openSUSE, CentOS Stream, Linux Mint, Manjaro, KDE neon, Linux Lite, GParted, Clonezilla, Rescuezilla, Hiren's BootCD PE, OpenMediaVault, TrueNAS, XigmaNAS, Unraid, XCP-ng, VMware Tools, Daphile, Windows 10 and 11.
+- Newer releases and new versions told apart; a new version is shown on the newest image only.
+- Downloads named like the old file with the new version in, checksum checked as they come in, carried on after a stop; new versions go in a new version-named folder.
+- Tick boxes on images with something newer, Download ticked (one at a time, in list order) and Untick all.
+- One download at a time: more Downloads join a queue and come in the order you picked them, marked in the list, with the queue shown under the progress bar (move up, take out), and Pause / Resume (carries on from where it got to). Download all newer queues every newer release; old images to the Recycle Bin if you choose.
+- Windows: build numbers checked against Windows Update (UUP dump), and Make ISO with UUP dump.
+- A tab for each folder of images (sections, like ISO Library), with a heading inside each tab for each kind of image (the folder under it), and All showing every image under a heading for each folder.
+- Each image shows when it was last checked.
+- Marks images that look like they're in the wrong folder.
+- Ignore / Stop ignoring for an image, left out of checks and downloads; Show > Ignored lists them.
+- Clear buttons by the find, name and folder boxes; slim scroll bars; light, dark or the same as Windows; version in the title bar.

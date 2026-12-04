@@ -1,0 +1,22 @@
+{
+  "AppName": "ISO Update Checker",
+  "EntryScript": "src\\ISO-Update-Checker.ps1",
+  "Icon": "assets\\ISO-Update-Checker.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for checking disc images for newer versions and downloading them",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "ISO-Update-Checker.ps1": "src\\ISO-Update-Checker.ps1",
+      "ISO-Update-Checker-Sources.ps1": "src\\ISO-Update-Checker-Sources.ps1",
+      "New-ISOUpdateCheckerShortcut.ps1": "src\\New-ISOUpdateCheckerShortcut.ps1",
+      "ISO Update Checker.cmd": "release\\ISO Update Checker.cmd",
+      "assets\\ISO-Update-Checker.ico": "assets\\ISO-Update-Checker.ico",
+      "assets\\ISO-Update-Checker.png": "assets\\ISO-Update-Checker.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-ISOUpdateCheckerShortcut.ps1"
+  }
+}
