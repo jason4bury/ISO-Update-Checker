@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.03] - 2026-12-07
+
+### Fixed
+- The taskbar and title bar icon is sharp and full size: Windows now gets every size of the icon, not just the small one.
+
+### Removed
+- The hidden Colour setting in settings.json. The app always uses its Teal colour; Light, Dark and the same as Windows are unchanged.
+
 ## [1.02] - 2026-12-04
 
 ### Changed

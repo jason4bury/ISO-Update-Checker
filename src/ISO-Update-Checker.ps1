@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Update Checker v<version>".
 $script:AppName     = 'ISO Update Checker'
-$script:AppVersion  = '1.02'
+$script:AppVersion  = '1.03'
 $script:Description = 'PowerShell/WPF tool for checking disc images for newer versions and downloading them'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Update-Checker'
@@ -89,6 +89,7 @@ function Get-AssetImage {
     param([string]$Name)
     $path = Join-Path $script:AssetsDir $Name
     if (-not (Test-Path -LiteralPath $path)) { return $null }
+    if ($Name -like '*.ico') { return [Windows.Media.Imaging.BitmapFrame]::Create((New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))), 'None', 'OnLoad') }   # every size of the .ico, so the taskbar and title bar get a sharp, full-size icon
     $img = New-Object Windows.Media.Imaging.BitmapImage
     $img.BeginInit()
     $img.StreamSource = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))
@@ -102,7 +103,6 @@ function Get-AppSetting {
     <# Settings from settings.json in the data folder, with the defaults for anything unset. #>
     $s = [ordered]@{
         Look = 'System'          # Light, Dark or System (the same as Windows)
-        Colour = ''              # one of $script:Colours; '' = the app's own
         Folders = @()            # folders of disc images
         Window = ''              # where the window was last: left,top,width,height,maximised
         UupLang = ''             # Windows ISOs made with UUP dump: language (en-gb ...) and editions
@@ -124,14 +124,14 @@ function Get-AppSetting {
 
 function Save-AppSetting {
     # Folders and Ignored are always written as lists (one folder must not turn into a plain string).
-    $o = [pscustomobject]@{ Look = $script:Settings.Look; Colour = $script:Settings.Colour; Folders = [object[]]@($script:Settings.Folders | Where-Object { $_ })
+    $o = [pscustomobject]@{ Look = $script:Settings.Look; Folders = [object[]]@($script:Settings.Folders | Where-Object { $_ })
         Window = $script:Settings.Window; UupLang = $script:Settings.UupLang; UupEditions = $script:Settings.UupEditions
         Ignored = [object[]]@($script:Settings.Ignored | Where-Object { $_ }) }
     try { ConvertTo-Json -InputObject $o -Depth 4 | Set-Content -LiteralPath $script:SettingsPath -Encoding UTF8 }
     catch { Write-AppLog "settings.json couldn't be saved: $($_.Exception.Message)" }
 }
 # ---------------------------------------------------------------------------
-#  Look: Light, Dark or System (follow Windows), and the colour. Used from the next start.
+#  Look: Light, Dark or System (follow Windows). Used from the next start. The colour (Teal) is fixed.
 # ---------------------------------------------------------------------------
 $script:Settings = Get-AppSetting
 function Test-DarkLook {
@@ -145,15 +145,8 @@ function Test-DarkLook {
     }
 }
 $script:Dark = Test-DarkLook
-# The colours on offer: each sets the accent and a light tint of it (light look / dark look).
-$script:Colours = [ordered]@{
-    'Indigo' = @{ L = @{ Accent = '#4C46C8'; Select = '#E2E1F8'; Hover = '#F0EFFC'; Band = '#E7E6F7' }; D = @{ Accent = '#8C87F5'; Select = '#2C2A52'; Hover = '#22213A'; Band = '#1C1B2E' } }
-    'Teal'   = @{ L = @{ Accent = '#0E7A77'; Select = '#D3EEEC'; Hover = '#EAF6F5'; Band = '#DDEFEE' }; D = @{ Accent = '#37BDB6'; Select = '#173B3A'; Hover = '#18292A'; Band = '#142425' } }
-    'Plum'   = @{ L = @{ Accent = '#8B2D6F'; Select = '#F2DDEA'; Hover = '#F9EEF5'; Band = '#F0E2EB' }; D = @{ Accent = '#DA72BC'; Select = '#45213B'; Hover = '#2E1A28'; Band = '#261622' } }
-    'Ember'  = @{ L = @{ Accent = '#C2410C'; Select = '#FBE3D6'; Hover = '#FDF1EA'; Band = '#F6E6DC' }; D = @{ Accent = '#F2814A'; Select = '#4A2716'; Hover = '#2F1F17'; Band = '#271A13' } }
-}
-$script:ColourName = if ($script:Colours.Contains($script:Settings.Colour)) { $script:Settings.Colour } else { 'Teal' }
-$tint = if ($script:Dark) { $script:Colours[$script:ColourName].D } else { $script:Colours[$script:ColourName].L }
+$script:Colour = @{ L = @{ Accent = '#0E7A77'; Select = '#D3EEEC'; Hover = '#EAF6F5'; Band = '#DDEFEE' }; D = @{ Accent = '#37BDB6'; Select = '#173B3A'; Hover = '#18292A'; Band = '#142425' } }   # Teal
+$tint = if ($script:Dark) { $script:Colour.D } else { $script:Colour.L }
 $script:Palette = if ($script:Dark) {
     @{ Page = '#121418'; Card = '#1A1D23'; Line = '#2C313A'; Ink = '#E6E9EF'; Soft = '#9AA2B1'; AccentInk = '#FFFFFF'
        Field = '#101216'; Good = '#4CC38A'; Warn = '#E8A93E'; Bad = '#F07178'; Gold = '#F2B33D' }
