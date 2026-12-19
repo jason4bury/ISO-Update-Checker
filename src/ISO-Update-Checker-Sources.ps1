@@ -59,16 +59,26 @@ function Get-IucText {
     $text = $null
     for ($try = 1; $try -le 2 -and $null -eq $text; $try++) {
         try {
-            $res = Get-IucResponse $Url
+            # A release list is small: 15 seconds is plenty (downloads keep their own, longer wait).
+            $res = Get-IucResponse $Url -TimeoutMs 15000
             try { $sr = New-Object IO.StreamReader ($res.GetResponseStream()); $text = $sr.ReadToEnd(); $sr.Dispose() } finally { $res.Close() }
         } catch [Net.WebException] {
             $r = $_.Exception.Response
             if ($r -and [int]$r.StatusCode -in 403, 404, 410) { break }   # not there: don't try again
+            # A server that takes the connection but never answers won't answer a second time either.
+            if ($_.Exception.Status -eq [Net.WebExceptionStatus]::Timeout) { Write-Verbose "No answer from $Url (timed out)"; break }
             if ($try -eq 2) { Write-Verbose "No answer from $Url : $($_.Exception.Message)" } else { Start-Sleep -Milliseconds 800 }
         } catch { Write-Verbose "No answer from $Url : $($_.Exception.Message)"; break }
     }
     if (-not $NoCache) { $script:IucWebCache[$Url] = $text }
     return $text
+}
+
+function Get-IucFirstMirror {
+    <# The first of a project's mirrors whose listing page answers (the first one when none do). #>
+    param([Parameter(Mandatory)][string[]]$Roots)
+    foreach ($root in $Roots) { if ($null -ne (Get-IucText $root)) { return $root } }
+    return $Roots[0]
 }
 
 function Get-IucLinks {
@@ -331,7 +341,7 @@ $script:IucFamilies = @(
         Track = { param($v) Get-IucMajor $v }
         Page = { param($m) 'https://linuxmint.com/download.php' }
         Feed = { param($Info)
-            $root = 'https://mirrors.edge.kernel.org/linuxmint/stable/'
+            $root = Get-IucFirstMirror 'https://mirrors.edge.kernel.org/linuxmint/stable/', 'https://ftp.fau.de/mint/iso/stable/'
             foreach ($v in @(Get-IucSubdirs $root '^\d+(\.\d+)?$' | Where-Object { (Compare-IucVersion $_ $Info.Version) -ge 0 } | Select-Object -Last 4)) {
                 Get-IucOffersFromSums "$root$v/" 'sha256sum.txt'
             }
@@ -341,7 +351,7 @@ $script:IucFamilies = @(
         Match = '^lmde-(?<v>\d+)-cinnamon-64bit\.iso$'
         Page = { param($m) 'https://linuxmint.com/download_lmde.php' }
         Feed = { param($Info)
-            $root = 'https://mirrors.edge.kernel.org/linuxmint/debian/'
+            $root = Get-IucFirstMirror 'https://mirrors.edge.kernel.org/linuxmint/debian/', 'https://ftp.fau.de/mint/iso/debian/'
             Get-IucLinks (Get-IucText $root) | ForEach-Object { Split-Path -Leaf $_ } | Where-Object { $_ -match '^lmde-\d+-cinnamon-64bit\.iso$' } | Select-Object -Unique | ForEach-Object { New-IucOffer -Name $_ -Url "$root$_" }
         }
     }

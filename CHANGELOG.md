@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.05] - 2026-12-19
+
+### Fixed
+- A check no longer seems to hang when one project's server is slow. A release list now gets 15 seconds to answer (it was 60, tried twice), and a server that doesn't answer in time isn't tried a second time. Downloads keep their longer wait.
+- Linux Mint and LMDE are checked from a second mirror (ftp.fau.de) when the kernel.org mirror doesn't answer.
+
+### Changed
+- When only a few images are left to check, the status line says which ones it is still waiting for an answer about.
+
 ## [1.04] - 2026-12-13
 
 ### Changed

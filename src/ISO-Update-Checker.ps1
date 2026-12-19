@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Update Checker v<version>".
 $script:AppName     = 'ISO Update Checker'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for checking disc images for newer versions and downloading them'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Update-Checker'
@@ -1123,7 +1123,7 @@ function Start-Check {
         Set-State $it 'Checking' 'Checking...' 'Soft'
     }
     $cache = [hashtable]::Synchronized(@{})
-    $sync = [hashtable]::Synchronized(@{ Done = 0; Stop = $false })
+    $sync = [hashtable]::Synchronized(@{ Done = 0; Stop = $false; Now = [hashtable]::Synchronized(@{}) })
     $pool = [RunspaceFactory]::CreateRunspacePool(1, 4); $pool.Open()
     $runs = @()
     foreach ($fam in $byFamily.Keys) {
@@ -1135,8 +1135,10 @@ function Start-Check {
             foreach ($f in $Files) {
                 if ($Sync.Stop) { break }
                 $a = $null
+                $Sync.Now[$f.Path] = $f.Name   # shown in the status line while its project is slow to answer
                 try { $a = Find-IucUpdate -Name $f.Name -Modified $f.Modified }
                 catch { $a = [pscustomobject]@{ State = 'Error'; Newest = ''; Note = "The check failed: $($_.Exception.Message)"; Page = ''; Point = $null; NewTrack = $null } }
+                finally { $Sync.Now.Remove($f.Path) }
                 $Sync.Done++
                 [pscustomobject]@{ Path = $f.Path; Answer = $a }
             }
@@ -1167,7 +1169,11 @@ function Update-Check {
     }
     $done = [int]$j.Sync.Done
     $ui.WorkBar.Value = [Math]::Min($done, $j.Total)
-    $ui.WorkLabel.Text = "Checking: $done of $($j.Total) done"
+    $label = "Checking: $done of $($j.Total) done"
+    # When only a few are left, say which ones it is waiting for, so a slow project doesn't look like a hang.
+    $now = @(try { $j.Sync.Now.Values | Sort-Object } catch { Write-Verbose 'list changed while reading' })
+    if ($now.Count -and ($j.Total - $done) -le 4) { $label += "  ·  waiting for an answer about $($now -join ', ')" }
+    $ui.WorkLabel.Text = $label
     if (@($j.Runs | Where-Object { -not $_.Done }).Count) { return }
     $script:CheckTimer.Stop()
     $script:CheckJob = $null
