@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - Tidy-up behind the scenes: the places where the app quietly carries on after a harmless hiccup (for example a picture that isn't really a picture) are now explained in the code. Nothing changes in how the app works.
+- Easier-to-see scrollbars in the light look: the scrollbar handle is darker, so it stands out from the page. The dark look is unchanged.
 
 ## [1.05] - 2026-12-19
 
