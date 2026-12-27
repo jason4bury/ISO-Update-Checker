@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Update Checker v<version>".
 $script:AppName     = 'ISO Update Checker'
-$script:AppVersion  = '1.06'
+$script:AppVersion  = '1.07'
 $script:Description = 'PowerShell/WPF tool for checking disc images for newer versions and downloading them'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Update-Checker'
@@ -714,69 +714,139 @@ $script:SourcesPath = Join-Path $script:ProgramDir 'ISO-Update-Checker-Sources.p
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 ISO Update Checker looks through your folders of disc images (ISOs, and a few zips such as Unraid's) and checks each one against the project's own release list, the same place you'd download it from. It tells you which are out of date, and downloads the new ones for you with the checksum checked, named the way you name them.
-
-FOLDERS
+## Folders
 Add folder... adds a folder of images (folders inside it are looked through too); Remove folder takes it off the list (the files aren't touched). Look again reads the folders again after you've added or removed files.
+## Showing
+Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each kind of image has a heading of its own, named after the folder under the tab's folder (Linux\Kubuntu gives a Kubuntu heading); images straight in the tab's folder come first. All shows every image, under a heading for each folder.
+- Show picks All, Newer, Up to date, Not checked, Wrong folder? or Ignored.
+- Find shows only the images with all the words you type (Clear empties it).
 
-CHECKING
+=== Checking
+## Check now
 Check now asks each project what it offers now (a few at a time; Stop ends it). The answers are remembered, so the list shows straight away next time, and each image says under its state when it was last checked (checked today, 09:45).
 - Newer (amber): a newer release of the same version, such as Ubuntu 24.04.5 for 24.04.4.
 - New release (accent colour): a whole new version, such as Ubuntu 26.10 when your newest is 26.04. It's shown on your newest one only, and not at all when you already have that version.
 - Up to date (green): yours is the newest. "No longer supported" means the project has stopped updating that version.
 - Not checked (grey): images the app doesn't know, or that can't be checked (ESXi needs a Broadcom sign-in, Office and old Windows aren't updated, and so on). The panel on the right says why.
 - Couldn't check (red): the project's release list didn't answer. Try again later.
+## One image
 Pick an image to see more about it on the right: Check this one checks just that image, Download page opens the project's own download page, and Show in folder shows the image in File Explorer.
-What can be checked: Ubuntu and its flavours (Kubuntu, Xubuntu, Budgie, MATE, Studio, Cinnamon, Lubuntu ...), Debian, Arch, Fedora, FreeBSD, openSUSE, CentOS Stream, Linux Mint, Manjaro, KDE neon, Linux Lite, GParted, Clonezilla, Rescuezilla, Hiren's BootCD PE, OpenMediaVault, TrueNAS, XigmaNAS, Unraid, XCP-ng, VMware Tools, Daphile, and Windows 10 and 11.
-
-WRONG FOLDER?
+## What can be checked
+Ubuntu and its flavours (Kubuntu, Xubuntu, Budgie, MATE, Studio, Cinnamon, Lubuntu ...), Debian, Arch, Fedora, FreeBSD, openSUSE, CentOS Stream, Linux Mint, Manjaro, KDE neon, Linux Lite, GParted, Clonezilla, Rescuezilla, Hiren's BootCD PE, OpenMediaVault, TrueNAS, XigmaNAS, Unraid, XCP-ng, VMware Tools, Daphile, and Windows 10 and 11.
+## Wrong folder?
 A file that looks out of place is marked, such as Ubuntu Budgie in the Ubuntu MATE folder, or 24.04 in a folder called 26.04.
-
-DOWNLOADING
-Download asks where to save it and what to call it first. It's named the way you named the old one, with the new version in place of the old ("kubuntu-24.04.4-desktop-amd64.iso" becomes "kubuntu-24.04.5-desktop-amd64.iso"). A newer release of the same version goes in the same folder, and the old one can go to the Recycle Bin. A new version goes in a new folder beside the old one when your folders are named by version (26.04 then 26.10), and the old one is kept.
-The checksum the project publishes (SHA-256, or MD5 for SourceForge downloads) is checked as the file comes in, and a file that doesn't match is thrown away. A few projects publish only a signature, not a checksum (KDE neon, VMware Tools, Daphile): those are downloaded without the check, and the panel says so. A download that stops part-way carries on from there next time. Download all newer queues every newer release of a version you have.
-Tick the images you want (the tick box shows on each one with something newer), then Download ticked: they're downloaded one after another in the order they're listed, after one question. Untick all takes the ticks off. A newer release of the same version replaces the old file (it goes to the Recycle Bin); a new version goes in its own folder and the old one is kept.
-Only one image downloads at a time. Press Download on another while one is coming in and it joins the queue: they're downloaded one after another, in the order you picked them. The list marks the one downloading now and the ones waiting (Next in the queue, In the queue: 2 ...). Under the progress bar, the download queue shows the one coming in now and lists the ones waiting in order: the arrow moves one up, the cross takes it out of the queue. Pause stops the download coming in and holds the queue; Resume carries on from where it got to (the part downloaded so far is kept). Stop ends the download and empties the queue.
-
-WINDOWS
-Windows 10 and 11 images are checked by their build number in the name (such as Windows_11_25H2_26200.7171.iso) against the builds UUP dump lists from Windows Update. A newer build of your version, or a newer Windows version (26H2 after 25H2), is shown.
-Make ISO with UUP dump... makes an up-to-date ISO from Microsoft's own update files, with the free UUP dump tools: pick the language and editions and press Make the ISO (Open on UUP dump opens the same build on UUP dump's website instead), and a window opens that downloads the files and builds the ISO (it asks for administrator rights, needs about 20 GB free and takes a while). When the ISO is ready the app names it your way and puts it in the folder. While it's being built, a bar at the top says so; Stop watching stops the app waiting for it (close the UUP dump window yourself to stop the build). UUP dump is a third-party service: if it's busy or Microsoft changes something, the build can fail; just try again later.
-
-IGNORE
+## Ignore
 Ignore (in the panel on the right) leaves the picked image out of Check now and Download all newer, such as an old version you want to keep as it is. It shows faded, marked Ignored. Stop ignoring brings it back. Show > Ignored lists them.
 
-SHOWING
-Each folder of images has a tab of its own, named after the folder (D:\ISO\Linux gives a Linux tab, with the folders inside Linux included). Inside a tab, each kind of image has a heading of its own, named after the folder under the tab's folder (Linux\Kubuntu gives a Kubuntu heading); images straight in the tab's folder come first. All shows every image, under a heading for each folder.
-Show picks All, Newer, Up to date, Not checked, Wrong folder? or Ignored. Find shows only the images with all the words you type (Clear empties it).
+=== Downloading
+## Download
+Download asks where to save it and what to call it first. It's named the way you named the old one, with the new version in place of the old ("kubuntu-24.04.4-desktop-amd64.iso" becomes "kubuntu-24.04.5-desktop-amd64.iso").
+- A newer release of the same version goes in the same folder, and the old one can go to the Recycle Bin.
+- A new version goes in a new folder beside the old one when your folders are named by version (26.04 then 26.10), and the old one is kept.
+## Checksums
+The checksum the project publishes (SHA-256, or MD5 for SourceForge downloads) is checked as the file comes in, and a file that doesn't match is thrown away. A few projects publish only a signature, not a checksum (KDE neon, VMware Tools, Daphile): those are downloaded without the check, and the panel says so. A download that stops part-way carries on from there next time.
+## Downloading several
+- Download all newer queues every newer release of a version you have.
+- Tick the images you want (the tick box shows on each one with something newer), then Download ticked: they're downloaded one after another in the order they're listed, after one question. Untick all takes the ticks off.
+- A newer release of the same version replaces the old file (it goes to the Recycle Bin); a new version goes in its own folder and the old one is kept.
+## The download queue
+Only one image downloads at a time. Press Download on another while one is coming in and it joins the queue: they're downloaded one after another, in the order you picked them. The list marks the one downloading now and the ones waiting (Next in the queue, In the queue: 2 ...).
+- Under the progress bar, the download queue shows the one coming in now and lists the ones waiting in order: the arrow moves one up, the cross takes it out of the queue.
+- Pause stops the download coming in and holds the queue; Resume carries on from where it got to (the part downloaded so far is kept).
+- Stop ends the download and empties the queue.
 
-LOOK
+=== Windows
+## Windows builds
+Windows 10 and 11 images are checked by their build number in the name (such as Windows_11_25H2_26200.7171.iso) against the builds UUP dump lists from Windows Update. A newer build of your version, or a newer Windows version (26H2 after 25H2), is shown.
+## Make ISO with UUP dump
+Make ISO with UUP dump... makes an up-to-date ISO from Microsoft's own update files, with the free UUP dump tools:
+1. Pick the language and editions and press Make the ISO (Open on UUP dump opens the same build on UUP dump's website instead).
+2. A window opens that downloads the files and builds the ISO (it asks for administrator rights, needs about 20 GB free and takes a while).
+3. When the ISO is ready the app names it your way and puts it in the folder.
+While it's being built, a bar at the top says so; Stop watching stops the app waiting for it (close the UUP dump window yourself to stop the build). UUP dump is a third-party service: if it's busy or Microsoft changes something, the build can fail; just try again later.
+
+=== More
+## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="700" Height="640" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="21" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@.Replace('STYLES', $script:Styles)
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[A-Z][A-Z ?]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
