@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "ISO Update Checker v<version>".
 $script:AppName     = 'ISO Update Checker'
-$script:AppVersion  = '1.07'
+$script:AppVersion  = '1.08'
 $script:Description = 'PowerShell/WPF tool for checking disc images for newer versions and downloading them'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/ISO-Update-Checker'
@@ -771,6 +771,8 @@ While it's being built, a bar at the top says so; Stop watching stops the app wa
 === More
 ## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
+## Opening Help
+Press F1 (or the Help button) to open this Help.
 '@
 
 function Show-Help {
@@ -1879,7 +1881,7 @@ STYLES
       <DockPanel VerticalAlignment="Center">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="BtnLook" Style="{StaticResource Small}"/>
-          <Button x:Name="BtnHelp" Content="Help" Style="{StaticResource Small}"/>
+          <Button x:Name="BtnHelp" Content="Help" ToolTip="Help (F1)" Style="{StaticResource Small}"/>
           <Button x:Name="BtnAbout" Content="About" Style="{StaticResource Small}" Margin="0"/>
         </StackPanel>
         <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Soft}" Margin="0,0,16,0"/>
@@ -2169,6 +2171,7 @@ try {
         Set-Status 'Look saved. It is used the next time the app starts.'
     })
     $ui.BtnHelp.Add_Click({ Show-Help })
+    $window.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'F1') { $e.Handled = $true; Show-Help } })
     $ui.BtnAbout.Add_Click({ Show-About -Owner $window })
 
     $ui.BtnAddFolder.Add_Click({ Invoke-Safely { Add-Folder } })
